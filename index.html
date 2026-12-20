@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Application Studio</title>
+  <style>
+    :root { color-scheme: light; --ink:#152033; --muted:#64748b; --line:#dce3ed; --paper:#f5f7fb; --blue:#2457d6; --blue-dark:#1744b6; --green:#087e62; --amber:#9a5a00; }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif }
+    header { background:#101b30; color:#fff; padding:30px max(24px, calc((100vw - 1160px)/2)) 28px }
+    header .eyebrow { color:#9db7ff; font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase }
+    h1 { margin:5px 0 4px; font-size:28px; letter-spacing:-.03em }
+    header p { margin:0; color:#c3cee0 }
+    main { max-width:1160px; margin:24px auto; padding:0 20px; display:grid; grid-template-columns:minmax(300px, .9fr) minmax(360px, 1.1fr); gap:20px; align-items:start }
+    .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:0 5px 20px #1d35570a }
+    h2 { font-size:17px; margin:0 0 15px; letter-spacing:-.01em }
+    label { display:block; font-weight:650; font-size:13px; margin:14px 0 6px }
+    input, textarea { width:100%; border:1px solid #cbd5e1; border-radius:8px; background:#fff; padding:10px 11px; color:var(--ink); font:inherit; outline:none }
+    input:focus, textarea:focus { border-color:var(--blue); box-shadow:0 0 0 3px #2457d61a }
+    textarea { resize:vertical; min-height:120px }
+    #jobDescription { min-height:280px }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+    .hint { color:var(--muted); font-size:12px; margin:5px 0 0 }
+    .privacy { background:#f0f5ff; border:1px solid #d9e5ff; border-radius:9px; padding:10px 12px; color:#344a70; font-size:12px; margin-top:14px }
+    button { appearance:none; border:0; border-radius:8px; background:var(--blue); color:white; font:700 14px/1.2 Inter, ui-sans-serif, system-ui, sans-serif; padding:11px 15px; cursor:pointer }
+    button:hover { background:var(--blue-dark) }
+    button.secondary { color:#24344e; background:#e9eef6 }
+    button.secondary:hover { background:#dce5f1 }
+    button:disabled { opacity:.45; cursor:not-allowed }
+    .actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:16px }
+    .empty { min-height:385px; display:grid; place-items:center; text-align:center; color:var(--muted); padding:35px }
+    .empty .icon { font-size:32px; margin-bottom:7px }
+    .results { display:none }
+    .scoreline { display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--line); padding-bottom:17px; margin-bottom:16px }
+    .score { width:66px; height:66px; border-radius:50%; display:grid; place-items:center; color:var(--green); font-weight:800; font-size:20px; background:#e8f7f2; flex:none }
+    .score.low { color:var(--amber); background:#fff4df }
+    .scoreline strong { display:block; font-size:15px }
+    .scoreline span { color:var(--muted); font-size:13px }
+    .section-title { font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); font-weight:750; margin:16px 0 8px }
+    .chips { display:flex; flex-wrap:wrap; gap:7px }
+    .chip { border-radius:999px; padding:5px 9px; font-size:12px; font-weight:650 }
+    .chip.good { color:#086a52; background:#e5f6f0 }
+    .chip.gap { color:#805000; background:#fff2d9 }
+    .evidence { padding-left:18px; margin:8px 0; color:#34445e }
+    .evidence li { margin:7px 0 }
+    #draft { min-height:235px; margin-top:8px; white-space:pre-wrap }
+    .notice { font-size:12px; color:var(--muted); margin:8px 0 0 }
+    footer { max-width:1160px; padding:0 20px 24px; margin:auto; color:var(--muted); font-size:12px }
+    @media (max-width:800px) { main { grid-template-columns:1fr } header { padding:24px 20px } .empty { min-height:190px } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Local job search workspace</div>
+    <h1>Job Application Studio</h1>
+    <p>Compare a role with your experience, then prepare a draft you can review and submit yourself.</p>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="job-heading">
+      <h2 id="job-heading">1. Add a job</h2>
+      <div class="row">
+        <div><label for="title">Job title</label><input id="title" placeholder="e.g. Senior Market Research Analyst"></div>
+        <div><label for="company">Company</label><input id="company" placeholder="Company name"></div>
+      </div>
+      <label for="location">Location</label>
+      <input id="location" value="Bengaluru, India" placeholder="City, country or remote">
+      <label for="jobDescription">Job description</label>
+      <textarea id="jobDescription" placeholder="Paste the job description here..."></textarea>
+      <p class="hint">Paste text you have access to. This tool does not collect job listings from LinkedIn.</p>
+      <p class="hint" id="inputError" role="alert" style="color:#b42318;display:none"></p>
+      <div class="actions"><button id="analyze">Analyze fit and draft</button><button id="clear" class="secondary" type="button">Clear</button></div>
+      <div class="privacy">Your pasted job description and results stay in this browser tab. This page does not send them to a server or store your resume data.</div>
+    </section>
+    <section class="card" aria-labelledby="result-heading">
+      <h2 id="result-heading">2. Review your match</h2>
+      <div class="empty" id="empty"><div><div class="icon">↗</div><strong>Your role analysis will appear here</strong><div class="hint">Add a job description to see matching experience and draft an application note.</div></div></div>
+      <div class="results" id="results">
+        <div class="scoreline"><div class="score" id="score">0%</div><div><strong id="verdict"></strong><span id="scoreDetail"></span></div></div>
+        <div class="section-title">Experience that matches</div><div class="chips" id="matches"></div>
+        <div class="section-title">Job terms not found in resume profile</div><div class="chips" id="gaps"></div>
+        <div class="section-title">Resume evidence used</div><ul class="evidence" id="evidence"></ul>
+        <div class="section-title">Application draft</div>
+        <textarea id="draft" aria-label="Application draft"></textarea>
+        <div class="actions"><button id="copy" type="button">Copy draft</button></div>
+        <p class="notice">Review every claim and edit the draft before using it. The score is a simple keyword estimate, not a hiring prediction.</p>
+      </div>
+    </section>
+  </main>
+  <footer>Built around the experience in your Market Research Analyst resume. The tool does not sign in to LinkedIn, scrape listings, or submit applications.</footer>
+  <script>
+    // Evidence is drawn from the supplied resume and excludes personal contact details.
+    const profile = [
+      { tags:["market research","market intelligence","research","insights","market analysis"], text:"8+ years of market research and intelligence experience across B2B SaaS, FinTech, and cybersecurity." },
+      { tags:["competitive intelligence","competitor","competitive research","competitive analysis"], text:"Built competitive landscape analyses across cybersecurity, AI, cloud, and FinTech; created an AI-powered competitor dashboard that reduced research time from 10 hours to under 2 hours per week." },
+      { tags:["abm","account based marketing","account-based marketing","target accounts","enterprise accounts"], text:"Designed ABM research for enterprise segments, identifying decision-makers, whitespace opportunities, and outbound campaign personas." },
+      { tags:["icp","ideal customer profile","customer profile","segmentation","personas"], text:"Led ICP validation and persona research, and built account scoring models with Sales and Marketing." },
+      { tags:["lead generation","lead intelligence","data enrichment","data quality","data accuracy","sales development","sdr"], text:"Enriched and validated 5,000+ lead records, improving campaign targeting accuracy by 25% and SDR meeting booking rates by 15%." },
+      { tags:["crm","salesforce","hubspot","pipeline","sales operations"], text:"Supported pipeline creation in Salesforce and HubSpot; maintained a 5,000+ account U.S. enterprise database at 95%+ accuracy and reduced CRM errors by 25%." },
+      { tags:["account expansion","upsell","customer success","intent data","intent signals"], text:"Partnered with CSMs on account expansion research using intent signals and adoption data, contributing to $200K+ in identified upsell pipeline." },
+      { tags:["market sizing","market entry","go-to-market","gtm","strategy","expansion"], text:"Tracked FDI intelligence across 15+ sectors and 50+ geographies and delivered investment intelligence to enterprise clients across six continents." },
+      { tags:["power bi","tableau","sql","excel","analytics","data visualization","dashboard"], text:"Uses Power BI, Tableau, SQL, Excel, and Google Sheets; earned Microsoft Power BI and Excel certifications." },
+      { tags:["leadership","team leadership","mentoring","management"], text:"Led a market research analyst team, mentored new analysts, and established QA/QC research protocols." },
+      { tags:["communication","stakeholders","executive","presentation","cross-functional"], text:"Presented market intelligence to sales and C-suite leaders and worked across Sales, Marketing, CSM, and field marketing teams." }
+    ];
+    const stop = new Set("a an and are as at be by for from in into is it of on or that the their this to with will you your we our they role team work experience skills ability including required preferred using use strong excellent years company about across support be have has".split(" "));
+    const tokenize = s => (s.toLowerCase().match(/[a-z0-9+#.-]+/g) || []).filter(w => w.length > 2 && !stop.has(w));
+    const uniq = xs => [...new Set(xs)];
+    function analyze() {
+      const jd = document.getElementById('jobDescription').value.trim();
+      const inputError = document.getElementById('inputError');
+      if (jd.length < 30) { inputError.textContent = 'Paste a longer job description (at least 30 characters) to analyze.'; inputError.style.display='block'; document.getElementById('jobDescription').focus(); return; }
+      inputError.style.display='none';
+      const low = jd.toLowerCase();
+      const matched = profile.filter(item => item.tags.some(tag => low.includes(tag)));
+      const words = uniq(tokenize(jd));
+      const evidenceWords = new Set(tokenize(profile.map(x => x.text + ' ' + x.tags.join(' ')).join(' ')));
+      const overlap = words.filter(w => evidenceWords.has(w));
+      const coverage = Math.min(100, Math.round((matched.length / Math.max(1, Math.min(7, profile.length)) * 75) + Math.min(25, overlap.length * 1.5)));
+      const gaps = uniq(words.filter(w => w.length > 4 && !evidenceWords.has(w))).slice(0, 9);
+      const company = document.getElementById('company').value.trim() || '[Company]';
+      const title = document.getElementById('title').value.trim() || 'this role';
+      const evidence = matched.slice(0, 4).map(x => x.text);
+      const greeting = company === '[Company]' ? 'Hello,' : `Hello ${company} hiring team,`;
+      const selectedEvidence = evidence.length ? evidence : [profile[0].text];
+      const body = `${greeting}\n\nI am interested in the ${title} opportunity at ${company}. My background spans 8+ years in market research and business intelligence, with work across B2B SaaS, FinTech, and cybersecurity.\n\n${selectedEvidence.slice(0, 2).join(' ')}${selectedEvidence[2] ? '\n\n' + selectedEvidence[2] : ''}\n\nI would welcome the opportunity to discuss how this experience could support your team. Thank you for your consideration.\n\nRegards,\nPrateek Gupta`;
+      document.getElementById('empty').style.display = 'none';
+      document.getElementById('results').style.display = 'block';
+      const score = document.getElementById('score'); score.textContent = `${coverage}%`; score.classList.toggle('low', coverage < 50);
+      document.getElementById('verdict').textContent = coverage >= 70 ? 'Strong keyword alignment' : coverage >= 45 ? 'Some relevant overlap' : 'Limited keyword overlap';
+      document.getElementById('scoreDetail').textContent = `${matched.length} of ${profile.length} experience areas matched · keyword estimate`;
+      document.getElementById('matches').innerHTML = matched.length ? matched.map(x => `<span class="chip good">${escapeHtml(x.tags.find(t => low.includes(t)) || x.tags[0])}</span>`).join('') : '<span class="hint">No exact profile terms found. Check the job wording or review the resume evidence below.</span>';
+      document.getElementById('gaps').innerHTML = gaps.map(x => `<span class="chip gap">${escapeHtml(x)}</span>`).join('') || '<span class="hint">No unmatched terms surfaced. Review the full description for requirements the keyword check may miss.</span>';
+      document.getElementById('evidence').innerHTML = selectedEvidence.map(x => `<li>${escapeHtml(x)}</li>`).join('');
+      document.getElementById('draft').value = body;
+    }
+    function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    document.getElementById('analyze').addEventListener('click', analyze);
+    document.getElementById('clear').addEventListener('click', () => { document.getElementById('jobDescription').value=''; document.getElementById('title').value=''; document.getElementById('company').value=''; document.getElementById('inputError').style.display='none'; document.getElementById('empty').style.display='grid'; document.getElementById('results').style.display='none'; });
+    document.getElementById('copy').addEventListener('click', async e => { await navigator.clipboard.writeText(document.getElementById('draft').value); e.currentTarget.textContent='Copied'; setTimeout(()=>e.currentTarget.textContent='Copy draft',1200); });
+  </script>
+</body>
+</html>
