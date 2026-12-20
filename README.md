@@ -4,9 +4,13 @@ A local browser app that compares job descriptions with your experience and draf
 
 ## Use
 
-Open `index.html` in a browser, add the job title and company, paste the job description, then choose **Analyze fit and draft**. Edit the generated text and submit the application yourself on the employer or LinkedIn page.
+Open `index.html` in a browser, add the job title, company, and job description, then choose **Analyze fit and draft**. Edit the generated text and submit the application yourself on the employer or LinkedIn page. Choose **Save to tracker** to keep the role in the application tracker.
 
-The page runs without a server or API key. It does not sign in to LinkedIn, collect job listings, persist resume data, or submit applications. The fit score is a lightweight keyword estimate and should be checked against the full role requirements.
+The page runs without a server or API key. It does not sign in to LinkedIn, collect job listings, or submit applications. The fit score is a lightweight keyword estimate and should be checked against the full role requirements.
+
+## Application tracker
+
+Saved roles, match scores, status, and notes are stored in the browser's local storage for this site. The pasted job description and generated draft are not saved. Tracker entries stay on that browser and device, and may be removed if browser storage is cleared.
 
 ## Live dashboard
 

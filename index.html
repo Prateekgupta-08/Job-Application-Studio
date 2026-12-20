@@ -46,8 +46,28 @@
     .evidence li { margin:7px 0 }
     #draft { min-height:235px; margin-top:8px; white-space:pre-wrap }
     .notice { font-size:12px; color:var(--muted); margin:8px 0 0 }
+    .tracker { max-width:1160px; margin:0 auto 24px; padding:0 20px }
+    .tracker-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px }
+    .tracker-head h2 { margin:0 }
+    .tracker-count { color:var(--muted); font-size:13px }
+    .tracker-list { display:grid; gap:10px }
+    .tracker-item { border:1px solid var(--line); border-radius:10px; padding:14px; background:#fff }
+    .tracker-main { display:flex; justify-content:space-between; gap:14px; align-items:flex-start }
+    .tracker-title { font-weight:750 }
+    .tracker-meta { color:var(--muted); font-size:12px; margin-top:3px }
+    .tracker-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+    .tracker-actions select { min-width:142px; border:1px solid #cbd5e1; border-radius:8px; padding:8px; color:var(--ink); background:white; font:inherit; font-size:13px }
+    .tracker-link { color:var(--blue); font-size:13px; font-weight:650; text-decoration:none; padding:8px }
+    .tracker-link:hover { text-decoration:underline }
+    .tracker-remove { padding:8px 10px; color:#9b2c2c; background:#fff0f0; font-size:12px }
+    .tracker-remove:hover { background:#ffe1e1 }
+    .tracker-note { margin-top:11px; min-height:58px; font-size:13px }
+    .tracker-empty { color:var(--muted); font-size:13px; padding:8px 0 }
+    .save-message { color:var(--green); font-size:13px; align-self:center }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
     footer { max-width:1160px; padding:0 20px 24px; margin:auto; color:var(--muted); font-size:12px }
     @media (max-width:800px) { main { grid-template-columns:1fr } header { padding:24px 20px } .empty { min-height:190px } }
+    @media (max-width:560px) { .tracker-main { flex-direction:column } .tracker-actions { width:100% } .tracker-actions select { flex:1 } }
   </style>
 </head>
 <body>
@@ -65,12 +85,14 @@
       </div>
       <label for="location">Location</label>
       <input id="location" value="Bengaluru, India" placeholder="City, country or remote">
+      <label for="jobUrl">Job link (optional)</label>
+      <input id="jobUrl" type="url" placeholder="https://company.com/careers/role">
       <label for="jobDescription">Job description</label>
       <textarea id="jobDescription" placeholder="Paste the job description here..."></textarea>
       <p class="hint">Paste text you have access to. This tool does not collect job listings from LinkedIn.</p>
       <p class="hint" id="inputError" role="alert" style="color:#b42318;display:none"></p>
       <div class="actions"><button id="analyze">Analyze fit and draft</button><button id="clear" class="secondary" type="button">Clear</button></div>
-      <div class="privacy">Your pasted job description and results stay in this browser tab. This page does not send them to a server or store your resume data.</div>
+      <div class="privacy">When you save a role, the title, company, location, job link, match score, status, and notes are stored in this browser only. The job description and generated draft are not saved.</div>
     </section>
     <section class="card" aria-labelledby="result-heading">
       <h2 id="result-heading">2. Review your match</h2>
@@ -82,11 +104,17 @@
         <div class="section-title">Resume evidence used</div><ul class="evidence" id="evidence"></ul>
         <div class="section-title">Application draft</div>
         <textarea id="draft" aria-label="Application draft"></textarea>
-        <div class="actions"><button id="copy" type="button">Copy draft</button></div>
+        <div class="actions"><button id="copy" type="button">Copy draft</button><button id="saveApplication" type="button">Save to tracker</button><span id="saveMessage" class="save-message" role="status"></span></div>
         <p class="notice">Review every claim and edit the draft before using it. The score is a simple keyword estimate, not a hiring prediction.</p>
       </div>
     </section>
   </main>
+  <section class="tracker" aria-labelledby="tracker-heading">
+    <div class="card">
+      <div class="tracker-head"><h2 id="tracker-heading">Application tracker</h2><span class="tracker-count" id="trackerCount">No applications saved</span></div>
+      <div class="tracker-list" id="trackerList"><div class="tracker-empty">Analyze a role, then choose <strong>Save to tracker</strong> to add it here.</div></div>
+    </div>
+  </section>
   <footer>Built around the experience in your Market Research Analyst resume. The tool does not sign in to LinkedIn, scrape listings, or submit applications.</footer>
   <script>
     // Evidence is drawn from the supplied resume and excludes personal contact details.
@@ -106,6 +134,66 @@
     const stop = new Set("a an and are as at be by for from in into is it of on or that the their this to with will you your we our they role team work experience skills ability including required preferred using use strong excellent years company about across support be have has".split(" "));
     const tokenize = s => (s.toLowerCase().match(/[a-z0-9+#.-]+/g) || []).filter(w => w.length > 2 && !stop.has(w));
     const uniq = xs => [...new Set(xs)];
+    const trackerStorageKey = 'jobApplicationStudio.applications.v1';
+    const statuses = ['Saved', 'Applied', 'Interviewing', 'Offer', 'Rejected', 'Withdrawn'];
+    let currentAnalysis = null;
+    let applications = loadApplications();
+    function loadApplications() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(trackerStorageKey) || '[]');
+        return Array.isArray(stored) ? stored.filter(item => item && item.id && item.title && item.company) : [];
+      } catch { return []; }
+    }
+    function persistApplications() {
+      try { localStorage.setItem(trackerStorageKey, JSON.stringify(applications)); return true; }
+      catch { return false; }
+    }
+    function formatDate(value) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? 'Date unavailable' : new Intl.DateTimeFormat(undefined, { year:'numeric', month:'short', day:'numeric' }).format(date);
+    }
+    function validJobUrl(value) {
+      if (!value) return '';
+      try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : ''; }
+      catch { return ''; }
+    }
+    function renderTracker() {
+      const list = document.getElementById('trackerList');
+      const count = document.getElementById('trackerCount');
+      count.textContent = applications.length === 1 ? '1 application saved' : `${applications.length} applications saved`;
+      if (!applications.length) {
+        list.innerHTML = '<div class="tracker-empty">Analyze a role, then choose <strong>Save to tracker</strong> to add it here.</div>';
+        return;
+      }
+      list.innerHTML = applications.slice().sort((a,b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)).map(item => {
+        const link = validJobUrl(item.url);
+        const options = statuses.map(status => `<option value="${status}" ${item.status === status ? 'selected' : ''}>${status}</option>`).join('');
+        return `<article class="tracker-item" data-id="${escapeHtml(item.id)}">
+          <div class="tracker-main">
+            <div><div class="tracker-title">${escapeHtml(item.title)} · ${escapeHtml(item.company)}</div><div class="tracker-meta">${escapeHtml(item.location || 'Location not set')} · Match ${Number(item.score) || 0}% · Added ${formatDate(item.createdAt)}</div></div>
+            <div class="tracker-actions"><label class="visually-hidden" for="status-${escapeHtml(item.id)}">Application status</label><select id="status-${escapeHtml(item.id)}" data-field="status">${options}</select>${link ? `<a class="tracker-link" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Open job</a>` : ''}<button class="tracker-remove" type="button" data-action="remove">Remove</button></div>
+          </div>
+          <label class="visually-hidden" for="note-${escapeHtml(item.id)}">Notes for ${escapeHtml(item.title)}</label><textarea class="tracker-note" id="note-${escapeHtml(item.id)}" data-field="notes" placeholder="Add a note (e.g. recruiter contact or follow-up date)">${escapeHtml(item.notes || '')}</textarea>
+        </article>`;
+      }).join('');
+    }
+    function saveCurrentApplication() {
+      if (!currentAnalysis) return;
+      const title = currentAnalysis.title || 'Untitled role';
+      const company = currentAnalysis.company || 'Company not set';
+      const location = currentAnalysis.location;
+      const url = currentAnalysis.url;
+      const normalized = value => value.trim().toLowerCase();
+      const existing = applications.find(item => normalized(item.title) === normalized(title) && normalized(item.company) === normalized(company) && (item.url || '') === url);
+      const now = new Date().toISOString();
+      if (existing) { existing.score = currentAnalysis.score; existing.location = location; existing.updatedAt = now; }
+      else applications.push({ id:globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`, title, company, location, url, score:currentAnalysis.score, status:'Saved', notes:'', createdAt:now, updatedAt:now });
+      const message = document.getElementById('saveMessage');
+      if (!persistApplications()) { message.textContent = 'Browser storage is unavailable; this role was not saved.'; message.style.color = '#b42318'; return; }
+      message.textContent = existing ? 'Tracker entry updated.' : 'Saved to tracker.';
+      message.style.color = '';
+      renderTracker();
+    }
     function analyze() {
       const jd = document.getElementById('jobDescription').value.trim();
       const inputError = document.getElementById('inputError');
@@ -120,6 +208,8 @@
       const gaps = uniq(words.filter(w => w.length > 4 && !evidenceWords.has(w))).slice(0, 9);
       const company = document.getElementById('company').value.trim() || '[Company]';
       const title = document.getElementById('title').value.trim() || 'this role';
+      currentAnalysis = { score:coverage, company:company === '[Company]' ? '' : company, title:title === 'this role' ? '' : title, location:document.getElementById('location').value.trim(), url:validJobUrl(document.getElementById('jobUrl').value.trim()) };
+      document.getElementById('saveMessage').textContent = '';
       const evidence = matched.slice(0, 4).map(x => x.text);
       const greeting = company === '[Company]' ? 'Hello,' : `Hello ${company} hiring team,`;
       const selectedEvidence = evidence.length ? evidence : [profile[0].text];
@@ -136,8 +226,32 @@
     }
     function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     document.getElementById('analyze').addEventListener('click', analyze);
-    document.getElementById('clear').addEventListener('click', () => { document.getElementById('jobDescription').value=''; document.getElementById('title').value=''; document.getElementById('company').value=''; document.getElementById('inputError').style.display='none'; document.getElementById('empty').style.display='grid'; document.getElementById('results').style.display='none'; });
+    document.getElementById('saveApplication').addEventListener('click', saveCurrentApplication);
+    document.getElementById('trackerList').addEventListener('change', event => {
+      const itemElement = event.target.closest('.tracker-item');
+      const field = event.target.dataset.field;
+      if (!itemElement || !['status', 'notes'].includes(field)) return;
+      const item = applications.find(entry => entry.id === itemElement.dataset.id);
+      if (!item) return;
+      const previous = item[field];
+      if (field === 'status' && !statuses.includes(event.target.value)) return;
+      item[field] = event.target.value;
+      item.updatedAt = new Date().toISOString();
+      if (!persistApplications()) { item[field] = previous; event.target.value = previous || ''; return; }
+      if (field === 'status') renderTracker();
+    });
+    document.getElementById('trackerList').addEventListener('click', event => {
+      const remove = event.target.closest('[data-action="remove"]');
+      if (!remove) return;
+      const itemElement = remove.closest('.tracker-item');
+      const previous = applications;
+      applications = applications.filter(item => item.id !== itemElement.dataset.id);
+      if (!persistApplications()) applications = previous;
+      renderTracker();
+    });
+    document.getElementById('clear').addEventListener('click', () => { document.getElementById('jobDescription').value=''; document.getElementById('title').value=''; document.getElementById('company').value=''; document.getElementById('jobUrl').value=''; document.getElementById('inputError').style.display='none'; document.getElementById('empty').style.display='grid'; document.getElementById('results').style.display='none'; document.getElementById('saveMessage').textContent=''; currentAnalysis=null; });
     document.getElementById('copy').addEventListener('click', async e => { await navigator.clipboard.writeText(document.getElementById('draft').value); e.currentTarget.textContent='Copied'; setTimeout(()=>e.currentTarget.textContent='Copy draft',1200); });
+    renderTracker();
   </script>
 </body>
 </html>
