@@ -1,6 +1,6 @@
 # Job Application Studio
 
-A first local prototype for comparing a job description with Prateek's Market Research Analyst resume and preparing an editable application note.
+A local browser app that compares job descriptions with your experience and drafts editable, evidence-based application notes for your review. It does not automate LinkedIn or submit applications.
 
 ## Use
 
