@@ -14,7 +14,7 @@ Saved roles, match scores, status, and notes are stored in the browser's local s
 
 ## Live dashboard
 
-The `Deploy dashboard to GitHub Pages` workflow publishes `index.html` after changes reach `main`. The live site URL is [Job Application Studio](https://Prateekgupta-08.github.io/Job-Application-Studio/).
+The `Deploy dashboard to GitHub Pages` workflow publishes `index.html` after changes reach `main`. The live site URL is [Job Application Studio](https://prateekgupta-08.github.io/Job-Application-Studio/).
 
 For the first deployment, set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. After merging this workflow to `main`, check the Actions tab for the deployment result.
 
