@@ -8,6 +8,12 @@ Open `index.html` in a browser, add the job title and company, paste the job des
 
 The page runs without a server or API key. It does not sign in to LinkedIn, collect job listings, persist resume data, or submit applications. The fit score is a lightweight keyword estimate and should be checked against the full role requirements.
 
+## Live dashboard
+
+The `Deploy dashboard to GitHub Pages` workflow publishes `index.html` after changes reach `main`. The live site URL is [Job Application Studio](https://Prateekgupta-08.github.io/Job-Application-Studio/).
+
+For the first deployment, set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. After merging this workflow to `main`, check the Actions tab for the deployment result.
+
 ## Current resume profile
 
 The prototype uses experience and outcomes from the supplied resume, including 8+ years across B2B SaaS, FinTech, and cybersecurity; ABM and ICP research; competitive intelligence; Salesforce and HubSpot; Power BI, Tableau, SQL, and Excel; and quantified lead quality, SDR meeting, CRM accuracy, and pipeline outcomes. Personal contact details are not included in the page.
